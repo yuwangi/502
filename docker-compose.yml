@@ -1,0 +1,42 @@
+
+services:
+  backend:
+    build:
+      context: ./repo/backend
+      dockerfile: Dockerfile
+    container_name: translation-backend
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DATA_DIR=/app/data
+    networks:
+      - translation-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./repo/frontend
+      dockerfile: Dockerfile
+    container_name: translation-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - translation-network
+    environment:
+      - VITE_API_URL=/api
+
+networks:
+  translation-network:
+    driver: bridge
+
+volumes:
+  data:
